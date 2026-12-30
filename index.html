@@ -820,23 +820,13 @@
     }
 
     function downloadTemplate() {
-      const csv = [
-        'PAGE,NO,GROUP,PARTNO,NAME,UNIT,AMOUNT',
-        '1,1,VEGETABLES,10100006,ASPARAGUS NARCIUS @430 GR,Can,2.00',
-        '1,2,VEGETABLES,10100009,BAWANG BOMBAY,Kg,0.20',
-        '1,3,VEGETABLES,10100010,BAWANG MERAH KUPAS,Kg,-0.00',
-        '1,4,VEGETABLES,10100019,BAWANG MERAH UTUH,Kg,1.60'
-      ].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'opname-finder-template.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Template downloaded!');
+  const a = document.createElement('a');
+  a.href = 'templates/physical-adjustment-worksheet.csv';
+  a.download = 'Physical Adjustment Worksheet.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('Template downloaded!');
     }
 
     function renderOutletSettingsInputs() {
