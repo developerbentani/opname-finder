@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OpnameFinder — Page & Part No Locator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Fuse.js v7.5.0 UMD -->
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.5.0/dist/fuse.min.js"></script>
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); }
+    }
+    .mic-active { animation: micPulse 1.3s infinite; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased pb-20">
+
+  <!-- Top Compact Header -->
+  <header class="bg-slate-900 text-white">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">OpnameFinder</h1>
+          <p class="text-[11px] text-slate-300 leading-tight truncate">Locate Page, Group &amp; Part No fast</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnOpenImport" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs font-bold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import CSV</span>
+        </button>
+        <button id="btnOpenSettings" type="button" title="Settings"
+          class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Search, Voice & Filter Bar -->
+  <div class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5 space-y-2.5">
+      <!-- Primary Search Input Row -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Say or type item name, part no..."
+            autocomplete="off"
+            class="w-full pl-11 pr-9 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
+          />
+          <button id="btnClearSearch" type="button" aria-label="Clear search"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-sm font-extrabold">
+            &times;
+          </button>
+        </div>
+
+        <!-- Language Toggle -->
+        <button id="btnLangToggle" type="button" title="Voice Language"
+          class="h-12 px-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-xs font-extrabold text-slate-800 shrink-0 transition active:scale-95">
+          ID
+        </button>
+
+        <!-- Voice Mic Button -->
+        <button id="btnVoice" type="button" title="Voice Input"
+          class="w-12 h-12 rounded-2xl bg-amber-400 hover:bg-amber-300 border-2 border-amber-500 text-slate-900 flex items-center justify-center shrink-0 shadow-sm transition active:scale-95">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+        </button>
+
+        <!-- AI Smart Match Button -->
+        <button id="btnAiMatch" type="button" title="AI Smart Match"
+          class="h-12 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 shadow-sm transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+          </svg>
+          <span class="hidden sm:inline">AI Match</span>
+        </button>
+      </div>
+
+      <!-- Outlet Switcher Pill Bar -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 border-b border-slate-100 pb-2" id="outletSwitcherStrip" aria-label="Switch Outlet"></div>
+
+      <!-- Filter Strip: Group Pills + Page Select + Result Count -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0" id="groupFilterStrip"></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <select id="pageFilter" aria-label="Filter by page"
+            class="px-2 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="">All Pages</option>
+          </select>
+          <span id="resultsCount" class="text-[11px] font-bold text-slate-500 whitespace-nowrap">0 items</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice Listening Banner -->
+  <div class="max-w-3xl mx-auto px-4">
+    <div id="voiceBanner" class="hidden mt-3 px-4 py-2.5 rounded-2xl bg-red-600 text-white text-xs font-bold flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+        <span id="voiceBannerText">Listening... Speak the item name now.</span>
+      </div>
+      <button id="btnStopVoice" type="button" class="underline">Stop</button>
+    </div>
+  </div>
+
+  <!-- Results List -->
+  <main class="max-w-3xl mx-auto px-4 pt-3.5">
+    <div id="resultList" class="space-y-2.5"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-12 px-4 bg-white rounded-2xl border border-slate-200 mt-2">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h3 class="text-sm font-extrabold text-slate-900">No match? Try AI Match</h3>
+      <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">Fuzzy search couldn't find that item. Check your spelling or ask Gemini AI for synonyms/slang.</p>
+      <button id="btnEmptyAiMatch" type="button"
+        class="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+        </svg>
+        AI Smart Match
+      </button>
+    </div>
+  </main>
+
+  <!-- Import CSV Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between rounded-t-3xl sm:rounded-t-2xl">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Import Master CSV</h2>
+          <p class="text-xs text-slate-500">Saved locally on your phone (no re-upload needed)</p>
+        </div>
+        <button id="btnCloseImport" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs text-slate-600">
+            Flexible headers: <code class="font-mono font-bold text-slate-800">outlet, page, group, part_no, name</code>
+          </div>
+          <button id="btnDownloadTemplate" type="button" class="text-xs font-extrabold text-indigo-600 hover:text-indigo-700 underline shrink-0">
+            Download Template
+          </button>
+        </div>
+
+        <!-- Upload CSV File -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Option 1: Upload CSV File</label>
+          <input id="csvFileInput" type="file" accept=".csv,text/csv"
+            class="w-full text-xs text-slate-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-700 cursor-pointer" />
+        </div>
+
+        <div class="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">OR</div>
+
+        <!-- Paste CSV Text -->
+        <div>
+          <label for="csvPasteArea" class="block text-xs font-bold text-slate-700 mb-1.5">Option 2: Paste CSV Text</label>
+          <textarea id="csvPasteArea" rows="6" placeholder="outlet,page,group,part_no,name&#10;BQT,1,F&B,FB-1001,Sugar Packet 5g&#10;BF,2,Kitchen,KT-2004,Chef Knife 8 Inch"
+            class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
+        </div>
+
+        <button id="btnImportPasted" type="button"
+          class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold transition active:scale-95">
+          Import Pasted CSV
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between rounded-t-3xl sm:rounded-t-2xl">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Settings</h2>
+          <p class="text-xs text-slate-500">Gemini API endpoint &amp; data reset</p>
+        </div>
+        <button id="btnCloseSettings" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div class="space-y-2">
+          <label for="inputAiEndpoint" class="block text-xs font-extrabold uppercase tracking-wider text-indigo-700">Vercel Gemini API Endpoint URL</label>
+          <input id="inputAiEndpoint" type="url" placeholder="/api/match"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-xs text-slate-500 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <strong>Privacy note:</strong> No data is edited or sent anywhere unless you explicitly tap <strong>AI Match</strong>. All fuzzy searching runs 100% locally in your browser.
+          </p>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <!-- Customizable 6 Outlet Names -->
+        <div class="space-y-2.5">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Customize 6 Outlet Names</h3>
+            <p class="text-[11px] text-slate-500">Edit the labels shown on the Outlet Switcher bar.</p>
+          </div>
+          <div id="outletNamesInputs" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-slate-800">Reset to Sample Data</div>
+            <div class="text-[11px] text-slate-500">Restore sample items across all 6 outlets.</div>
+          </div>
+          <button id="btnResetSample" type="button"
+            class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold shrink-0 active:scale-95 transition">
+            Reset Data
+          </button>
+        </div>
+
+        <button id="btnSaveSettings" type="button"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold transition active:scale-95">
+          Save Settings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Match Result Modal -->
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between rounded-t-3xl sm:rounded-t-2xl">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">AI Smart Match</h2>
+          <p id="aiModalSubtitle" class="text-xs text-slate-500">Checking Gemini endpoint...</p>
+        </div>
+        <button id="btnCloseAiModal" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">&times;</button>
+      </div>
+      <div id="aiModalBody" class="p-5 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // Storage Keys & Realistic Preloaded Sample Data (6 Outlets)
+    // =========================================================================
+    const STORAGE_KEY_ITEMS = 'opnamefinder_items_v2';
+    const STORAGE_KEY_SETTINGS = 'opnamefinder_settings_v2';
+
+    const DEFAULT_OUTLETS = [
+      { id: 'O1', name: 'BQT' },
+      { id: 'O2', name: 'BF' },
+      { id: 'O3', name: 'GRZ' },
+      { id: 'O4', name: 'WK' },
+      { id: 'O5', name: 'BEN' },
+      { id: 'O6', name: 'Outlet 6' }
+    ];
+
+    const SAMPLE_ITEMS = [
+      // Outlet 1: BQT (Banquet)
+      { outlet: 'BQT', page: 1, group: 'Tableware', partNo: 'BQ-1001', itemName: 'Chafing Dish Roll Top Stainless 8L' },
+      { outlet: 'BQT', page: 1, group: 'Tableware', partNo: 'BQ-1004', itemName: 'Dinner Plate Porcelain White 10 Inch' },
+      { outlet: 'BQT', page: 2, group: 'Linen', partNo: 'BQ-1012', itemName: 'Tablecloth Round White Satin 320cm' },
+      { outlet: 'BQT', page: 2, group: 'Linen', partNo: 'BQ-1018', itemName: 'Napkin Cloth Damask Ivory 50x50cm' },
+      { outlet: 'BQT', page: 3, group: 'Beverage', partNo: 'BQ-1025', itemName: 'Sugar Sachet White 5g (Pack 100)' },
+      // Outlet 2: BF (Breakfast / Coffee Shop)
+      { outlet: 'BF', page: 1, group: 'Beverage', partNo: 'BF-2001', itemName: 'Kopi Kapal Api Special Mix 24g' },
+      { outlet: 'BF', page: 1, group: 'Beverage', partNo: 'BF-2006', itemName: 'Teh Celup SariWangi Black Tea 25s' },
+      { outlet: 'BF', page: 2, group: 'Dairy', partNo: 'BF-2011', itemName: 'UHT Full Cream Milk Diamond 1L' },
+      { outlet: 'BF', page: 2, group: 'Bakery', partNo: 'BF-2019', itemName: 'Croissant Butter Frozen (Box 40)' },
+      { outlet: 'BF', page: 3, group: 'Condiment', partNo: 'BF-2024', itemName: 'Coffee Creamer Sachet 3g (Box)' },
+      // Outlet 3: GRZ (Grill / Restaurant)
+      { outlet: 'GRZ', page: 1, group: 'Kitchen', partNo: 'GR-3002', itemName: 'Cooking Oil Bimoli Special 2L Pouch' },
+      { outlet: 'GRZ', page: 1, group: 'Condiment', partNo: 'GR-3008', itemName: 'Kecap Manis Bango Refill 735ml' },
+      { outlet: 'GRZ', page: 2, group: 'Dry Store', partNo: 'GR-3015', itemName: 'Black Peppercorn Whole 500g Pack' },
+      { outlet: 'GRZ', page: 2, group: 'Packaging', partNo: 'GR-3021', itemName: 'Aluminium Foil Heavy Duty 45cm x 7.6m' },
+      { outlet: 'GRZ', page: 3, group: 'Beverage', partNo: 'GR-3029', itemName: 'Mineral Water Bottle 330ml Aqua' },
+      // Outlet 4: WK (Main Kitchen / Wok)
+      { outlet: 'WK', page: 1, group: 'Dry Store', partNo: 'WK-4001', itemName: 'Tepung Terigu Segitiga Biru 1kg' },
+      { outlet: 'WK', page: 1, group: 'Condiment', partNo: 'WK-4007', itemName: 'Salt Refined Table Dolpin 500g' },
+      { outlet: 'WK', page: 2, group: 'Condiment', partNo: 'WK-4014', itemName: 'Oyster Sauce Lee Kum Kee Panda 510g' },
+      { outlet: 'WK', page: 2, group: 'Packaging', partNo: 'WK-4020', itemName: 'Cling Wrap Plastic Roll 30cm x 500m' },
+      { outlet: 'WK', page: 3, group: 'Cleaning', partNo: 'WK-4028', itemName: 'Dishwashing Liquid Sunlight Lime 755ml' },
+      // Outlet 5: BEN (Bar / Lounge / Pastry)
+      { outlet: 'BEN', page: 1, group: 'Syrup', partNo: 'BN-5003', itemName: 'Syrup Marjan Boudoin Cocopandan 460ml' },
+      { outlet: 'BEN', page: 1, group: 'Beverage', partNo: 'BN-5009', itemName: 'Soda Water Schweppes Can 330ml' },
+      { outlet: 'BEN', page: 2, group: 'Barware', partNo: 'BN-5016', itemName: 'Paper Straw Black Wrapped 6mm (Pack 250)' },
+      { outlet: 'BEN', page: 2, group: 'Cleaning', partNo: 'BN-5022', itemName: 'Microfiber Cleaning Cloth Blue 40x40cm' },
+      // Outlet 6: General / Housekeeping & Engineering
+      { outlet: 'Outlet 6', page: 1, group: 'Housekeeping', partNo: 'O6-6001', itemName: 'Toilet Roll Tissue Paseo 10 Rolls' },
+      { outlet: 'Outlet 6', page: 1, group: 'Housekeeping', partNo: 'O6-6005', itemName: 'Hand Soap Liquid Lifebuoy Lemon 4L' },
+      { outlet: 'Outlet 6', page: 2, group: 'Engineering', partNo: 'O6-6012', itemName: 'LED Bulb Philips Cool Daylight 12W E27' },
+      { outlet: 'Outlet 6', page: 2, group: 'Engineering', partNo: 'O6-6018', itemName: 'Alkaline Battery AA Energizer (Pack 4)' },
+      { outlet: 'Outlet 6', page: 3, group: 'Stationery', partNo: 'O6-6025', itemName: 'Paper HVS A4 80gsm PaperOne (Rim)' }
+    ];
+
+    let state = {
+      items: [],
+      settings: {
+        aiEndpoint: '/api/match',
+        voiceLang: 'id-ID',
+        outlets: JSON.parse(JSON.stringify(DEFAULT_OUTLETS)),
+        selectedOutlet: 'ALL'
+      },
+      query: '',
+      activeGroup: 'ALL',
+      activePage: ''
+    };
+
+    let fuse = null;
+    let recognition = null;
+    let isListening = false;
+    let toastTimer = null;
+
+    // =========================================================================
+    // Initialization & Persistence
+    // =========================================================================
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_ITEMS);
+        state.items = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+        const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          state.settings = {
+            ...state.settings,
+            ...parsed,
+            outlets: Array.isArray(parsed.outlets) && parsed.outlets.length === 6
+              ? parsed.outlets
+              : JSON.parse(JSON.stringify(DEFAULT_OUTLETS))
+          };
+        }
+      } catch (err) {
+        state.items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+      }
+      initFuse();
+      rebuildOutletSwitcher();
+      rebuildFilterOptions();
+      document.getElementById('btnLangToggle').textContent = state.settings.voiceLang === 'id-ID' ? 'ID' : 'EN';
+    }
+
+    function saveItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(state.items));
+      } catch (err) {
+        showToast('Could not save to device storage.');
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings));
+      } catch (err) {
+        console.error(err);
+      }
+      document.getElementById('btnLangToggle').textContent = state.settings.voiceLang === 'id-ID' ? 'ID' : 'EN';
+    }
+
+    function getScopedItemsByOutlet() {
+      if (state.settings.selectedOutlet === 'ALL') return state.items;
+      return state.items.filter(i => String(i.outlet || '').toLowerCase() === String(state.settings.selectedOutlet).toLowerCase());
+    }
+
+    function initFuse() {
+      if (typeof Fuse !== 'undefined') {
+        const scoped = getScopedItemsByOutlet();
+        fuse = new Fuse(scoped, {
+          includeScore: true,
+          threshold: 0.45,
+          ignoreLocation: true,
+          keys: [
+            { name: 'itemName', weight: 0.55 },
+            { name: 'partNo', weight: 0.25 },
+            { name: 'group', weight: 0.12 },
+            { name: 'outlet', weight: 0.08 }
+          ]
+        });
+      }
+    }
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function rebuildOutletSwitcher() {
+      const strip = document.getElementById('outletSwitcherStrip');
+      const totalCount = state.items.length;
+      const allActive = state.settings.selectedOutlet === 'ALL';
+
+      const countForOutlet = (name) =>
+        state.items.filter(i => String(i.outlet || '').toLowerCase() === String(name).toLowerCase()).length;
+
+      const pills = [
+        `<button type="button" data-outlet="ALL" class="outlet-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition border ${allActive ? 'bg-amber-400 text-slate-900 border-amber-500 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+          <span>ALL</span>
+          <span class="px-1.5 py-0.2 rounded-md text-[10px] ${allActive ? 'bg-slate-900/15 text-slate-900' : 'bg-slate-100 text-slate-500'}">${totalCount}</span>
+        </button>`
+      ];
+
+      state.settings.outlets.forEach(o => {
+        const active = String(state.settings.selectedOutlet).toLowerCase() === String(o.name).toLowerCase();
+        const cnt = countForOutlet(o.name);
+        pills.push(
+          `<button type="button" data-outlet="${escapeHtml(o.name)}" class="outlet-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition border ${active ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+            <span>${escapeHtml(o.name)}</span>
+            <span class="px-1.5 py-0.2 rounded-md text-[10px] ${active ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-500'}">${cnt}</span>
+          </button>`
+        );
+      });
+
+      strip.innerHTML = pills.join('');
+    }
+
+    function rebuildFilterOptions() {
+      const scoped = getScopedItemsByOutlet();
+
+      // Group pills scoped to active outlet
+      const groups = ['ALL', ...Array.from(new Set(scoped.map(i => i.group).filter(Boolean))).sort()];
+      if (!groups.includes(state.activeGroup)) state.activeGroup = 'ALL';
+
+      const strip = document.getElementById('groupFilterStrip');
+      strip.innerHTML = groups.map(g => {
+        const active = g === state.activeGroup;
+        const label = g === 'ALL' ? 'All Groups' : g;
+        return `<button type="button" data-group="${escapeHtml(g)}" class="group-pill px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(label)}</button>`;
+      }).join('');
+
+      // Page dropdown scoped to active outlet
+      const pages = Array.from(new Set(scoped.map(i => i.page))).sort((a, b) => Number(a) - Number(b));
+      if (state.activePage !== '' && !pages.map(String).includes(String(state.activePage))) {
+        state.activePage = '';
+      }
+      const select = document.getElementById('pageFilter');
+      select.innerHTML = `<option value="">All Pages</option>` + pages.map(p => `<option value="${escapeHtml(p)}">Page ${escapeHtml(p)}</option>`).join('');
+      select.value = state.activePage;
+    }
+
+    // =========================================================================
+    // Rendering Results
+    // =========================================================================
+    function renderResults() {
+      const listEl = document.getElementById('resultList');
+      const emptyEl = document.getElementById('emptyState');
+      const countEl = document.getElementById('resultsCount');
+
+      const scoped = getScopedItemsByOutlet();
+      const q = state.query.trim();
+      let matches = [];
+      if (q && fuse) {
+        matches = fuse.search(q).map(r => ({
+          item: r.item,
+          score: Math.round((1 - (r.score ?? 0)) * 100)
+        }));
+      } else {
+        matches = scoped.map(item => ({ item, score: null }));
+      }
+
+      matches = matches.filter(({ item }) => {
+        if (state.activeGroup !== 'ALL' && item.group !== state.activeGroup) return false;
+        if (state.activePage !== '' && String(item.page) !== String(state.activePage)) return false;
+        return true;
+      });
+
+      countEl.textContent = `${matches.length} ${matches.length === 1 ? 'item' : 'items'}`;
+
+      if (matches.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = matches.map(({ item, score }) => {
+        const partSafe = escapeHtml(item.partNo);
+        const pageSafe = escapeHtml(item.page);
+        const outletSafe = escapeHtml(item.outlet || 'General');
+        const matchTag = score !== null
+          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">${score}% match</span>`
+          : '';
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex items-stretch hover:border-slate-400 transition">
+            <!-- Prominent PAGE Badge -->
+            <div class="w-20 sm:w-24 bg-slate-900 text-white flex flex-col items-center justify-center p-2 shrink-0 select-none">
+              <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase leading-none">PAGE</span>
+              <span class="text-2xl sm:text-3xl font-black leading-tight mt-0.5">${pageSafe}</span>
+            </div>
+
+            <!-- Item Details -->
+            <div class="flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md bg-slate-900 text-amber-400">${outletSafe}</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">${escapeHtml(item.group)}</span>
+                  ${matchTag}
+                </div>
+                <h2 class="text-base font-extrabold text-slate-900 leading-snug break-words">${escapeHtml(item.itemName)}</h2>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[10px] font-bold uppercase text-slate-400 shrink-0">Part No</span>
+                  <code class="text-xs font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md truncate">${partSafe}</code>
+                </div>
+                <button type="button" data-copy="${partSafe}" title="Copy Part No"
+                  class="copy-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-bold shrink-0 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // Voice Input (Web Speech API)
+    // =========================================================================
+    function toggleVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Voice input is not supported in this browser.');
+        return;
+      }
+      if (!recognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+          isListening = true;
+          document.getElementById('btnVoice').classList.add('mic-active', 'bg-red-600', 'border-red-700', 'text-white');
+          document.getElementById('btnVoice').classList.remove('bg-amber-400', 'border-amber-500', 'text-slate-900');
+          document.getElementById('voiceBanner').classList.remove('hidden');
+          document.getElementById('voiceBannerText').textContent = `Listening (${state.settings.voiceLang})... Speak item name.`;
+        };
+
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          const input = document.getElementById('searchInput');
+          input.value = transcript;
+          state.query = transcript;
+          document.getElementById('btnClearSearch').classList.toggle('hidden', !transcript);
+          renderResults();
+          showToast(`Heard: "${transcript}"`);
+        };
+
+        recognition.onerror = (event) => showToast(`Voice error: ${event.error}`);
+
+        recognition.onend = () => {
+          isListening = false;
+          document.getElementById('btnVoice').classList.remove('mic-active', 'bg-red-600', 'border-red-700', 'text-white');
+          document.getElementById('btnVoice').classList.add('bg-amber-400', 'border-amber-500', 'text-slate-900');
+          document.getElementById('voiceBanner').classList.add('hidden');
+        };
+      }
+
+      if (isListening) {
+        recognition.stop();
+      } else {
+        recognition.lang = state.settings.voiceLang;
+        try { recognition.start(); } catch (e) { showToast('Could not start microphone.'); }
+      }
+    }
+
+    // =========================================================================
+    // AI Smart Match (Vercel + Gemini Hook)
+    // =========================================================================
+    async function runAiMatch() {
+      const query = state.query.trim();
+      if (!query) {
+        showToast('Type or speak an item name first.');
+        document.getElementById('searchInput').focus();
+        return;
+      }
+
+      const endpoint = (state.settings.aiEndpoint || '').trim();
+      const modal = document.getElementById('aiModal');
+      const subtitle = document.getElementById('aiModalSubtitle');
+      const body = document.getElementById('aiModalBody');
+      modal.classList.remove('hidden');
+
+      if (!endpoint) {
+        subtitle.textContent = 'No AI Endpoint Set';
+        body.innerHTML = `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+          Open <strong>Settings</strong> and enter your Vercel Gemini API URL (e.g. <code>/api/match</code>) to enable AI Smart Match for slang, synonyms, or difficult voice lookups.
+        </div>`;
+        return;
+      }
+
+      subtitle.textContent = `Calling ${endpoint}...`;
+      body.innerHTML = `<div class="py-8 text-center text-sm font-semibold text-slate-500">Searching with Gemini AI...</div>`;
+
+      const scopedItems = getScopedItemsByOutlet();
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            outlet: state.settings.selectedOutlet,
+            items: scopedItems.map(i => ({ outlet: i.outlet, page: i.page, group: i.group, partNo: i.partNo, itemName: i.itemName }))
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const matches = Array.isArray(data.matches) ? data.matches : [];
+        subtitle.textContent = `Found ${matches.length} AI match(es)`;
+
+        if (!matches.length) {
+          body.innerHTML = `<p class="text-xs text-slate-500">No confident AI match found for "<strong>${escapeHtml(query)}</strong>".</p>`;
+          return;
+        }
+
+        body.innerHTML = matches.map(m => `
+          <button type="button" onclick="applyAiPick('${escapeHtml(m.itemName || m.partNo || '')}')"
+            class="w-full text-left flex items-stretch rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 overflow-hidden transition">
+            <div class="w-16 bg-slate-900 text-white flex flex-col items-center justify-center p-2 shrink-0">
+              <span class="text-[9px] font-bold text-amber-400">PAGE</span>
+              <span class="text-lg font-black leading-none">${escapeHtml(m.page ?? '?')}</span>
+            </div>
+            <div class="p-3 min-w-0 flex-1">
+              <div class="text-[10px] font-extrabold uppercase text-indigo-700">${escapeHtml(m.outlet || '')} &bull; ${escapeHtml(m.group || '')} &bull; ${escapeHtml(m.partNo || '')}</div>
+              <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(m.itemName || '')}</div>
+            </div>
+          </button>
+        `).join('');
+      } catch (err) {
+        subtitle.textContent = 'Endpoint Not Connected Yet';
+        body.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+            Could not reach <code>${escapeHtml(endpoint)}</code> (${escapeHtml(err.message)}).
+            <br /><br />
+            Once you deploy this app to Vercel with your <code>/api/match</code> serverless function and <code>GEMINI_API_KEY</code>, AI Smart Match will automatically work here.
+          </div>`;
+      }
+    }
+
+    window.applyAiPick = function(term) {
+      document.getElementById('aiModal').classList.add('hidden');
+      document.getElementById('searchInput').value = term;
+      state.query = term;
+      document.getElementById('btnClearSearch').classList.remove('hidden');
+      renderResults();
+    };
+
+    // =========================================================================
+    // Flexible CSV Import & Template Download
+    // =========================================================================
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; }
+        else { cur += ch; }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function normalizeHeader(h) {
+      return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function importCsvText(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) {
+        showToast('CSV needs a header row and at least 1 item row.');
+        return;
+      }
+
+      const rawHeaders = parseCsvLine(lines[0]).map(normalizeHeader);
+      const findCol = (aliases) => rawHeaders.findIndex(h => aliases.includes(h));
+
+      let idxOutlet = findCol(['outlet', 'outlets', 'lokasi', 'dept', 'unit']);
+      let idxPage = findCol(['page', 'pageno', 'pagenumber', 'hal', 'halaman']);
+      let idxGroup = findCol(['group', 'groupname', 'category', 'kategori', 'department']);
+      let idxPart = findCol(['partno', 'partnumber', 'sku', 'code', 'itemcode', 'kode']);
+      let idxName = findCol(['name', 'itemname', 'description', 'desc', 'nama', 'namabarang']);
+
+      // Fallback positional order: outlet, page, group, part_no, name (or 4-column legacy)
+      if (idxName === -1) {
+        if (parseCsvLine(lines[0]).length >= 5) {
+          idxOutlet = 0; idxPage = 1; idxGroup = 2; idxPart = 3; idxName = 4;
+        } else {
+          idxOutlet = -1; idxPage = 0; idxGroup = 1; idxPart = 2; idxName = 3;
+        }
+      }
+
+      const defaultOutletName = state.settings.selectedOutlet !== 'ALL'
+        ? state.settings.selectedOutlet
+        : state.settings.outlets[0].name;
+
+      const imported = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        const itemName = (cols[idxName] || '').trim();
+        if (!itemName) continue;
+        imported.push({
+          outlet: idxOutlet >= 0 ? (cols[idxOutlet] || defaultOutletName).trim() : defaultOutletName,
+          page: (cols[idxPage] || '1').trim(),
+          group: (cols[idxGroup] || 'General').trim(),
+          partNo: (cols[idxPart] || '-').trim(),
+          itemName
+        });
+      }
+
+      if (!imported.length) {
+        showToast('No valid item rows found in CSV.');
+        return;
+      }
+
+      state.items = imported;
+      state.settings.selectedOutlet = 'ALL';
+      state.activeGroup = 'ALL';
+      state.activePage = '';
+      initFuse();
+      saveItems();
+      saveSettings();
+      rebuildOutletSwitcher();
+      rebuildFilterOptions();
+      renderResults();
+      document.getElementById('importModal').classList.add('hidden');
+      showToast(`Loaded ${imported.length} items!`);
+    }
+
+    function downloadTemplate() {
+      const csv = [
+        'outlet,page,group,part_no,name',
+        'BQT,1,Tableware,BQ-1001,Chafing Dish Roll Top Stainless 8L',
+        'BF,1,Beverage,BF-2001,Kopi Kapal Api Special Mix 24g',
+        'GRZ,1,Kitchen,GR-3002,Cooking Oil Bimoli Special 2L Pouch',
+        'WK,1,Dry Store,WK-4001,Tepung Terigu Segitiga Biru 1kg',
+        'BEN,1,Syrup,BN-5003,Syrup Marjan Boudoin Cocopandan 460ml',
+        'Outlet 6,1,Housekeeping,O6-6001,Toilet Roll Tissue Paseo 10 Rolls'
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'opname-finder-template.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Template downloaded!');
+    }
+
+    function renderOutletSettingsInputs() {
+      const container = document.getElementById('outletNamesInputs');
+      container.innerHTML = state.settings.outlets.map((o, idx) => `
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 mb-1">Outlet ${idx + 1}</label>
+          <input type="text" data-outlet-idx="${idx}" value="${escapeHtml(o.name)}" maxlength="20"
+            class="outlet-name-input w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderResults();
+
+      const searchInput = document.getElementById('searchInput');
+      const btnClear = document.getElementById('btnClearSearch');
+      searchInput.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        btnClear.classList.toggle('hidden', !state.query);
+        renderResults();
+      });
+      btnClear.addEventListener('click', () => {
+        searchInput.value = '';
+        state.query = '';
+        btnClear.classList.add('hidden');
+        renderResults();
+        searchInput.focus();
+      });
+
+      document.getElementById('btnLangToggle').addEventListener('click', () => {
+        state.settings.voiceLang = state.settings.voiceLang === 'id-ID' ? 'en-US' : 'id-ID';
+        saveSettings();
+        showToast(`Voice language: ${state.settings.voiceLang}`);
+      });
+
+      document.getElementById('btnVoice').addEventListener('click', toggleVoice);
+      document.getElementById('btnStopVoice').addEventListener('click', () => recognition && recognition.stop());
+
+      document.getElementById('btnAiMatch').addEventListener('click', runAiMatch);
+      document.getElementById('btnEmptyAiMatch').addEventListener('click', runAiMatch);
+      document.getElementById('btnCloseAiModal').addEventListener('click', () => document.getElementById('aiModal').classList.add('hidden'));
+
+      // Outlet switcher pills
+      document.getElementById('outletSwitcherStrip').addEventListener('click', (e) => {
+        const pill = e.target.closest('.outlet-pill');
+        if (!pill) return;
+        state.settings.selectedOutlet = pill.dataset.outlet;
+        state.activeGroup = 'ALL';
+        state.activePage = '';
+        saveSettings();
+        initFuse();
+        rebuildOutletSwitcher();
+        rebuildFilterOptions();
+        renderResults();
+      });
+
+      // Group filter pills
+      document.getElementById('groupFilterStrip').addEventListener('click', (e) => {
+        const pill = e.target.closest('.group-pill');
+        if (!pill) return;
+        state.activeGroup = pill.dataset.group;
+        rebuildFilterOptions();
+        renderResults();
+      });
+
+      // Page filter select
+      document.getElementById('pageFilter').addEventListener('change', (e) => {
+        state.activePage = e.target.value;
+        renderResults();
+      });
+
+      // Copy Part No button delegation
+      document.getElementById('resultList').addEventListener('click', (e) => {
+        const btn = e.target.closest('.copy-btn');
+        if (btn) copyText(btn.dataset.copy);
+      });
+
+      // Import CSV Modal
+      const importModal = document.getElementById('importModal');
+      document.getElementById('btnOpenImport').addEventListener('click', () => importModal.classList.remove('hidden'));
+      document.getElementById('btnCloseImport').addEventListener('click', () => importModal.classList.add('hidden'));
+      document.getElementById('btnDownloadTemplate').addEventListener('click', downloadTemplate);
+      document.getElementById('csvFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => importCsvText(ev.target.result || '');
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('btnImportPasted').addEventListener('click', () => {
+        const text = document.getElementById('csvPasteArea').value;
+        importCsvText(text);
+      });
+
+      // Settings Modal
+      const settingsModal = document.getElementById('settingsModal');
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        document.getElementById('inputAiEndpoint').value = state.settings.aiEndpoint;
+        renderOutletSettingsInputs();
+        settingsModal.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseSettings').addEventListener('click', () => settingsModal.classList.add('hidden'));
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        state.settings.aiEndpoint = document.getElementById('inputAiEndpoint').value.trim();
+
+        // Save customized outlet names and remap existing items seamlessly
+        const oldSelected = state.settings.selectedOutlet;
+        document.querySelectorAll('.outlet-name-input').forEach(inp => {
+          const idx = Number(inp.dataset.outletIdx);
+          const oldName = state.settings.outlets[idx].name;
+          const newName = inp.value.trim() || `Outlet ${idx + 1}`;
+          if (newName !== oldName) {
+            state.items.forEach(item => {
+              if (String(item.outlet).toLowerCase() === String(oldName).toLowerCase()) {
+                item.outlet = newName;
+              }
+            });
+            if (String(oldSelected).toLowerCase() === String(oldName).toLowerCase()) {
+              state.settings.selectedOutlet = newName;
+            }
+            state.settings.outlets[idx].name = newName;
+          }
+        });
+
+        saveItems();
+        saveSettings();
+        initFuse();
+        rebuildOutletSwitcher();
+        rebuildFilterOptions();
+        renderResults();
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('hidden');
+        showToast('Settings saved!');
+      });
+      document.getElementById('btnResetSample').addEventListener('click', () => {
+        state.items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+        state.settings.outlets = JSON.parse(JSON.stringify(DEFAULT_OUTLETS));
+        state.settings.selectedOutlet = 'ALL';
+        state.activeGroup = 'ALL';
+        state.activePage = '';
+        initFuse();
+        saveItems();
+        saveSettings();
+        rebuildOutletSwitcher();
+        rebuildFilterOptions();
+        renderResults();
+        settingsModal.classList.add('hidden');
+        showToast('Sample data restored (6 outlets).');
+      });
+    });
+  </script>
+</body>
+</html>
