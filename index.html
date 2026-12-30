@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <!-- Fuse.js v7.5.0 UMD -->
-  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.5.0/dist/fuse.min.js"></script>
+  <!-- Fuse.js v7.1.0 UMD (7.5.0 no longer ships dist/fuse.min.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js"></script>
   <style>
     * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
     html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
@@ -413,6 +413,41 @@
     // =========================================================================
     // Helpers
     // =========================================================================
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) { showToast('Copy failed.'); return; }
+        document.body.removeChild(ta);
+      }
+      showToast(`Copied: ${text}`);
+    }
+
     function rebuildOutletSwitcher() {
       const strip = document.getElementById('outletSwitcherStrip');
       const totalCount = state.items.length;
@@ -681,15 +716,23 @@
     // =========================================================================
     // Flexible CSV Import & Template Download
     // =========================================================================
+    let csvDelimiter = ',';
+
+    function detectDelimiter(headerLine) {
+      const counts = [',', ';', '\t'].map(d => [d, headerLine.split(d).length - 1]);
+      counts.sort((a, b) => b[1] - a[1]);
+      return counts[0][1] > 0 ? counts[0][0] : ',';
+    }
+
     function parseCsvLine(line) {
       const out = [];
       let cur = '';
       let inQuotes = false;
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
-        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        if (ch === '"' && inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
         else if (ch === '"') { inQuotes = !inQuotes; }
-        else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; }
+        else if (ch === csvDelimiter && !inQuotes) { out.push(cur.trim()); cur = ''; }
         else { cur += ch; }
       }
       out.push(cur.trim());
@@ -701,11 +744,12 @@
     }
 
     function importCsvText(text) {
-      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n|\r/).filter(l => l.trim().length > 0);
       if (lines.length < 2) {
         showToast('CSV needs a header row and at least 1 item row.');
         return;
       }
+      csvDelimiter = detectDelimiter(lines[0]);
 
       const rawHeaders = parseCsvLine(lines[0]).map(normalizeHeader);
       const findCol = (aliases) => rawHeaders.findIndex(h => aliases.includes(h));
