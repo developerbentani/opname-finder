@@ -344,6 +344,22 @@
     let recognition = null;
     let isListening = false;
     let toastTimer = null;
+    let needsDefaultWorksheet = false;
+    const DEFAULT_WORKSHEET_URL = 'templates/physical-adjustment-worksheet.csv';
+
+    async function loadDefaultWorksheet() {
+      try {
+        const res = await fetch(DEFAULT_WORKSHEET_URL, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        importCsvText(await res.text());
+      } catch (err) {
+        state.items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+        initFuse();
+        rebuildFilterOptions();
+        renderResults();
+        showToast('Could not load the stock worksheet. Please import your CSV.');
+      }
+    }
 
     // =========================================================================
     // Initialization & Persistence
@@ -351,7 +367,11 @@
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY_ITEMS);
-        state.items = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+        const savedItems = saved ? JSON.parse(saved) : null;
+        const isOldDemoList = Array.isArray(savedItems) &&
+          savedItems.some(i => i.partNo === 'BQ-1001' && String(i.itemName).startsWith('Chafing Dish'));
+        needsDefaultWorksheet = !Array.isArray(savedItems) || savedItems.length === 0 || isOldDemoList;
+        state.items = needsDefaultWorksheet ? [] : savedItems;
         const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
         if (savedSettings) {
           const parsed = JSON.parse(savedSettings);
@@ -846,6 +866,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       renderResults();
+      if (needsDefaultWorksheet) loadDefaultWorksheet();
 
       const searchInput = document.getElementById('searchInput');
       const btnClear = document.getElementById('btnClearSearch');
@@ -983,19 +1004,9 @@
         showToast('Settings saved!');
       });
       document.getElementById('btnResetSample').addEventListener('click', () => {
-        state.items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
         state.settings.outlets = JSON.parse(JSON.stringify(DEFAULT_OUTLETS));
-        state.settings.selectedOutlet = 'ALL';
-        state.activeGroup = 'ALL';
-        state.activePage = '';
-        initFuse();
-        saveItems();
-        saveSettings();
-        rebuildOutletSwitcher();
-        rebuildFilterOptions();
-        renderResults();
         settingsModal.classList.add('hidden');
-        showToast('Sample data restored (6 outlets).');
+        loadDefaultWorksheet();
       });
     });
   </script>
